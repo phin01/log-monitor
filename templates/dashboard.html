@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>Log Monitor Dashboard</title>
+</head>
+<body>
+    <h1>Log Monitor Dashboard</h1>
+
+    {% for log in logs %}
+        <div class="log-entry">
+            <strong>{{ log.script_name }}</strong><br/>
+            Run at: {{ log.run_at }}<br/>
+            Success: {{ "Yes" if log.succeeded else "No" }}<br/>
+            Error: {{ log.error_message or "None" }}
+        </div>
+    {% endfor %}
+
+</body>
+</html>
