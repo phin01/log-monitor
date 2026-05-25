@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>{% block title %}Log Monitor{% endblock %}</title>
+    <link rel="stylesheet" href= "{{ url_for('static',filename='css/dashboard.css') }}">
+</head>
+<body>
+    <header>
+        <h1>{% block header_title %}Log Monitor Dashboard{% endblock %}</h1>
+    </header>
+
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    <script src="{{ url_for('static',filename='js/dashboard.js') }}"></script>
+</body>
+</html>

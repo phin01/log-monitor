@@ -17,8 +17,6 @@ def get_dashboard_data():
         func.date_trunc('hour', LogEntry.run_at)
     ).all()
 
-    # print(logs)  # Debugging: Check the raw query results
-
     result = []
     for row in logs:
         success_count = db.session.query(LogEntry).filter(
@@ -28,12 +26,21 @@ def get_dashboard_data():
             LogEntry.succeeded == True
         ).count()
 
+        failure_count = row[2] - success_count
+
+        # Calculate failure ratio for status bar coloring
+        if row[2] > 0:
+            failure_ratio = failure_count / row[2]
+        else:
+            failure_ratio = 0.0
+
         result.append({
             'script_name': row[0],
             'hour_start': row[1],
             'total_logs': row[2],
             'success_count': success_count,
-            'failure_count': row[2] - success_count
+            'failure_count': failure_count,
+            'failure_ratio': failure_ratio
         })
 
     return sorted(result, key=lambda x: x['script_name'])
@@ -41,8 +48,6 @@ def get_dashboard_data():
 
 def get_hover_details(project_name, hour_start):
     """Fetch individual log entries for a specific project and hour."""
-    from sqlalchemy import func
-
     logs = db.session.query(LogEntry).filter(
         LogEntry.script_name == project_name,
         LogEntry.run_at >= hour_start,

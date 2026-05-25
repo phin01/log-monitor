@@ -1,21 +1,127 @@
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8" />
-    <title>Log Monitor Dashboard</title>
-</head>
-<body>
-    <h1>Log Monitor Dashboard</h1>
+{% extends "base.html" %}
 
+{% block title %}Log Monitor Dashboard{% endblock %}
+
+{% block header_title %}Log Monitor Dashboard{% endblock %}
+
+{% block content %}
+<div class="refresh-container">
+    <button id="manual-refresh" class="refresh-btn">Refresh Dashboard</button>
+</div>
+
+<main class="project-grid">
     {% for log in logs %}
-        <div class="log-entry">
-            <strong>{{ log.script_name }}</strong><br/>
-            Run at: {{ log.hour_start }}<br/>
-            Total Logs: {{ log.total_logs }}<br/>
-            Success Count: {{ log.success_count }}<br/>
-            Failure Count: {{ log.failure_count }}<br/>
+        <div class="project-row">
+            <h2 class="project-name">{{ log.script_name }}</h2>
+
+            <div class="status-bar-container" id="status-{{ loop.index }}">
+                <!-- Status bar segments will be populated by JavaScript -->
+                <div class="tooltip" id="tooltip-{{ loop.index }}">
+                    <div class="log-entry">
+                        <span class="timestamp">{{ log.hour_start }}</span>
+                        <span>Total: {{ log.total_logs }}</span>
+                        <span>Success: {{ log.success_count }}</span>
+                        <span>Failures: {{ log.failure_count }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Data for JavaScript to use -->
+            <script type="project-data" data-index="{{ loop.index }}" data-script-name="{{ log.script_name|replace(' ', '_') }}" data-hour-start="{{ log.hour_start.strftime('%Y-%m-%d') }}">
+                {{ log.failure_ratio }}
+            </script>
         </div>
     {% endfor %}
+</main>
 
-</body>
-</html>
+<script>
+        // Generate status bar segments based on failure ratio
+        function generateStatusBarSegments(failureRatio) {
+            const segments = [];
+
+            if (failureRatio === 0) {
+                // All success - single green segment
+                segments.push({ color: 'status-success', width: '100%' });
+            } else if (failureRatio >= 1) {
+                // All failures - single red segment
+                segments.push({ color: 'status-danger', width: '100%' });
+            } else {
+                // Mixed - split into success and failure segments
+                const successWidth = ((1 - failureRatio) * 100).toFixed(2);
+                const failureWidth = (failureRatio * 100).toFixed(2);
+
+                segments.push({ color: 'status-success', width: successWidth });
+                segments.push({ color: 'status-danger', width: failureWidth });
+            }
+
+            return segments;
+        }
+
+        // Populate status bars for all projects
+        function populateStatusBars() {
+            const projectData = document.querySelectorAll('[type="project-data"]');
+
+            projectData.forEach((dataEl, index) => {
+                const failureRatio = parseFloat(dataEl.textContent);
+                const container = document.getElementById('status-' + (index + 1));
+                const segments = generateStatusBarSegments(failureRatio);
+
+                container.innerHTML = '';
+
+                segments.forEach(segment => {
+                    const div = document.createElement('div');
+                    div.className = 'status-segment ' + segment.color;
+                    div.style.width = segment.width;
+                    container.appendChild(div);
+                });
+            });
+        }
+
+        // Populate tooltip with error messages for each project
+        function populateTooltips() {
+            const projectData = document.querySelectorAll('[type="project-data"]');
+
+            projectData.forEach((dataEl, index) => {
+                const failureRatio = parseFloat(dataEl.textContent);
+                const scriptName = dataEl.dataset.scriptName;
+                const hourStart = dataEl.dataset.hourStart;
+
+                fetch('/dashboard/hover?project=' + encodeURIComponent(scriptName) + '&hour=' + hourStart)
+                    .then(response => response.json())
+                    .then(data => {
+                        const tooltip = document.getElementById('tooltip-' + (index + 1));
+
+                        if (data.length === 0) {
+                            tooltip.innerHTML = '<div class="log-entry">No error messages</div>';
+                            return;
+                        }
+
+                        let html = '';
+                        data.forEach(entry => {
+                            const timeStr = entry.run_at.toLocaleString();
+                            const errorMsg = entry.error_message || 'No error details';
+
+                            html += `
+                                <div class="log-entry">
+                                    <span class="timestamp">${timeStr}</span>
+                                    ${entry.succeeded ? '<span style="color: var(--color-success)">✓ Success</span>' : ''}
+                                    ${!entry.succeeded ? `<span class="error-message">${errorMsg}</span>` : ''}
+                                </div>
+                            `;
+                        });
+
+                        tooltip.innerHTML = html;
+                    })
+                    .catch(error => {
+                        console.error('Error fetching hover details:', error);
+                    });
+            });
+        }
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            populateStatusBars();
+            populateTooltips();
+        });
+    </script>
+{% endblock %}
