@@ -10,9 +10,10 @@
     {% for log in logs %}
         <div class="log-entry">
             <strong>{{ log.script_name }}</strong><br/>
-            Run at: {{ log.run_at }}<br/>
-            Success: {{ "Yes" if log.succeeded else "No" }}<br/>
-            Error: {{ log.error_message or "None" }}
+            Run at: {{ log.hour_start }}<br/>
+            Total Logs: {{ log.total_logs }}<br/>
+            Success Count: {{ log.success_count }}<br/>
+            Failure Count: {{ log.failure_count }}<br/>
         </div>
     {% endfor %}
 
