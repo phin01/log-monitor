@@ -5,7 +5,10 @@ ENV/
 # Flask/Python
 __pycache__/
 *.py[cod]
-*.egg-info/
+*$py.class
+*.so
+.Python
+.egg-info/
 .installed.cfg/
 *.egg
 
@@ -15,3 +18,10 @@ __pycache__/
 # IDE
 .idea/
 .vscode/
+
+# OS
+.DS_Store
+
+# Flask
+instance/
+.webassets-cache
