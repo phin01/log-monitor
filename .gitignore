@@ -1,4 +1,17 @@
 # Python virtual environment
-.venv/
+venv/
 ENV/
+
+# Flask/Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.installed.cfg/
+*.egg
+
+# Environment variables
 .env
+
+# IDE
+.idea/
+.vscode/

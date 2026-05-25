@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}Log Monitor Dashboard - Last 48 Hours{% endblock %}
+
+{% block content %}
+<div class="status-bars">
+    {% for project in logs|groupby("project_name") %}
+        <div class="project-section">
+            <h2>{{ project.key }}</h2>
+            {% for hour_data in project | list %}
+                <div class="hour-bar" data-project="{{ hour_data.project_name }}" data-date="{{ hour_data.log_date }}">
+                    <div class="bar-container">
+                        <div class="success-segment" style="width: {{ (hour_data.success_count / hour_data.total_logs * 100)|round(1) }}%"></div>
+                        <div class="failure-segment" style="width: {{ ((hour_data.failure_count / hour_data.total_logs * 100)|round(1)) if hour_data.total_logs > 0 else 0 }}%"></div>
+                    </div>
+                    <div class="bar-label">{{ hour_data.log_date }}</div>
+                </div>
+            {% endfor %}
+        </div>
+    {% endfor %}
+</div>
+
+<div class="tooltip" id="tooltip">
+    <h3>Error Details</h3>
+    <ul id="error-list"></ul>
+</div>
+
+<script>
+function refresh() {
+    location.reload();
+}
+
+setInterval(refresh, 15 * 60 * 1000);
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.hour-bar').forEach(function(bar) {
+        bar.addEventListener('mouseenter', function(e) {
+            const project = e.target.dataset.project;
+            const date = e.target.dataset.date;
+            fetch('/api/logs?project=' + encodeURIComponent(project) + '&date=' + date)
+                .then(r => r.json())
+                .then(data => {
+                    document.getElementById('tooltip').querySelector('#error-list').innerHTML = data.map(log =>
+                        '<li>' + (log.success ? '✓' : '✗') + ' ' + log.timestamp.toISOString() + ': ' + (log.error_message || '') + '</li>'
+                    ).join('');
+                });
+        });
+    });
+});
+</script>
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}
