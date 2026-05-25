@@ -41,6 +41,9 @@ log-monitor/
 
 - Always work on the local .venv python virtual environment
 - Do not include any additional dependencies
+- When implementing a new feature, always test the acceptance criteria before moving to the next feature
+- Development environment is **Windows 11**. Take that into consideration when navigating folders and using other CLI commands
+- Use forward slashes `/` in all file paths for Windows compatibility (e.g., `app/__init__.py`, not `app\__init__.py`)
 
 ---
 
@@ -79,6 +82,8 @@ Hover over a status bar to see individual log entries and error messages.
 ---
 
 ## Common Commands
+
+Use forward slashes `/` in all paths for Windows compatibility.
 
 ```bash
 # Install dependencies
