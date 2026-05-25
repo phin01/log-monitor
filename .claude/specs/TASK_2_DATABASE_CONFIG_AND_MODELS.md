@@ -1,22 +1,22 @@
 # Task 2: Database Configuration & Models Specification
 
 ## Overview
-Create database configuration module and SQLAlchemy model for log entries.
+Create Flask-SQLAlchemy configuration and ORM model for log entries. Using full ORM (not raw SQL) for type safety and cleaner API.
 
 ---
 
 ## Files to Create/Modify
 
 ### 1. `app/config.py` (NEW)
-Configuration module that loads DATABASE_URL from environment variables.
+Configuration module with Flask-SQLAlchemy integration.
 
 **Required content:**
-- Import `os`, `dotenv`
+- Import `os`, `dotenv`, `Flask`, `SQLAlchemy` from flask_sqlalchemy
 - Load `.env` file using `load_dotenv()`
 - Define `Config` class with:
-  - `DATABASE_URL` from environment variable
-  - `SECRET_KEY` (placeholder for future use)
-- Create `Base` class inheriting from SQLAlchemy `declarative_base()`
+  - `SQLALCHEMY_DATABASE_URI` from environment variable (DATABASE_URL)
+  - `SQLALCHEMY_TRACK_MODIFICATIONS = False`
+- Create `db = SQLAlchemy(Config)` singleton instance
 
 ### 2. `app/models/__init__.py` (NEW)
 Package initialization file that exports models.
@@ -29,24 +29,25 @@ __all__ = ['LogEntry']
 ```
 
 ### 3. `app/models/log_entry.py` (NEW)
-SQLAlchemy model for log entries.
+SQLAlchemy ORM model for log entries.
 
 **Model requirements:**
 - Model name: `LogEntry`
+- Inherits from `db.Model`
 - Primary key: auto-incrementing integer (`id`)
 - Fields:
-  - `project_name`: VARCHAR(255), nullable=False
-  - `timestamp`: TIMESTAMP, nullable=False (default: current timestamp)
-  - `success`: BOOLEAN, nullable=False (default: True)
-  - `error_message`: TEXT, nullable=True
-- Table name: `log_entries`
+  - `script_name`: String(255), nullable=False
+  - `run_at`: DateTime, nullable=False (default: current timestamp)
+  - `succeeded`: Boolean, nullable=False (default: True)
+  - `error_message`: Text, nullable=True
+- Table name: `logging.script_runs`
 
 ---
 
 ## Acceptance Criteria
 
-1. `app/config.py` exists and successfully loads DATABASE_URL from environment variables
+1. `app/config.py` exists with Flask-SQLAlchemy integration (`db = SQLAlchemy(Config)`)
 2. `app/models/__init__.py` exports the LogEntry model
-3. `app/models/log_entry.py` defines LogEntry with all required fields (id, project_name, timestamp, success, error_message)
-4. All models inherit from SQLAlchemy Base class
-5. Database initialization logic is included in config or a separate init function
+3. `app/models/log_entry.py` defines LogEntry inheriting from `db.Model` with all required fields
+4. All models inherit from db.Model (not raw SQLAlchemy Base)
+5. Database initialization calls `db.create_all()` once at app startup (read-only, no per-request commits needed)

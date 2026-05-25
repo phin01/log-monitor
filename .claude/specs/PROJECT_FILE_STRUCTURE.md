@@ -15,14 +15,14 @@ log-monitor/
 ├── IMPLEMENTATION_PLAN.md          # High-level project plan
 │
 ├── app/                            # Flask application package
-│   ├── __init__.py                 # App factory and routes
-│   ├── config.py                   # Configuration (loads from .env)
-│   └── models/                     # SQLAlchemy models
+│   ├── __init__.py                 # App factory, routes, and db.create_all() init
+│   ├── config.py                   # Configuration (loads from .env with Flask-SQLAlchemy)
+│   └── models/                     # SQLAlchemy ORM models
 │       ├── __init__.py             # Model exports
-│       └── log_entry.py            # LogEntry model
+│       └── log_entry.py            # LogEntry model inheriting from db.Model
 │
 ├── app/services/                   # Business logic layer
-│   └── query_service.py            # Database queries
+│   └── query_service.py            # Database queries using ORM
 │
 ├── templates/                      # Jinja2 HTML templates
 │   ├── base.html                   # Base template with layout

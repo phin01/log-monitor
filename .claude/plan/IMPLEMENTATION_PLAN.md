@@ -12,7 +12,7 @@ Create a Flask-based web dashboard that displays log data from PostgreSQL, group
 | Framework | Python + Flask | User already uses Python; simple to deploy locally |
 | Templates | Jinja2 (separate files) | Standard approach, good for learning |
 | Layout | Standard Flask (`app.py`, `templates/`, `static/`) | Best practices, scalable |
-| DB Access | SQLAlchemy `text()` | Simplicity without ORM overhead |
+| DB Access | Flask-SQLAlchemy ORM | Type safety, cleaner API, automatic session management |
 | Auth | None (internal use only) | No confidential data |
 | Refresh | JavaScript polling every 15 min | Simplest approach for this use case |
 | Styling | Plain HTML/CSS | No dependencies, easy to host locally |
@@ -23,9 +23,9 @@ Create a Flask-based web dashboard that displays log data from PostgreSQL, group
 ## Database Schema Assumptions
 
 Based on user description, the source table has:
-- `project_name` (VARCHAR)
-- `timestamp` (TIMESTAMP)
-- `success` (BOOLEAN)
+- `script_name` (VARCHAR)
+- `run_at` (TIMESTAMP)
+- `succeeded` (BOOLEAN)
 - `error_message` (TEXT)
 
 Logs are inserted every 15 minutes.
@@ -54,9 +54,9 @@ Logs are inserted every 15 minutes.
 - `app/models/log_entry.py`
 
 **Actions:**
-- Create config module with DATABASE_URL loading from `.env`
-- Create LogEntry model (SQLAlchemy, using `text()` for queries)
-- Add database initialization logic
+- Create config module with Flask-SQLAlchemy integration (`db = SQLAlchemy(app)`)
+- Create LogEntry model inheriting from `db.Model`
+- Add database initialization logic: call `db.create_all()` once at app startup (not per request, since read-only)
 
 ---
 
