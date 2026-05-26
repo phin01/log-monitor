@@ -12,116 +12,85 @@
 <main class="project-grid">
     {% for log in logs %}
         <div class="project-row">
-            <h2 class="project-name">{{ log.script_name }}</h2>
+            <h2 class="project-name">
+                {{ log.script_name }}
+                <span class="status-badge" data-is-good="{{ log.hour_segments[-1].is_good if log.hour_segments else True }}">
+                    {% if log.hour_segments and log.hour_segments[-1] %}
+                        {% if log.hour_segments[-1].is_good %}Normal{% else %}Issues{% endif %}
+                    {% else %}Normal{% endif %}
+                </span>
+            </h2>
 
             <div class="status-bar-container" id="status-{{ loop.index }}">
-                <!-- Status bar segments will be populated by JavaScript -->
+                <!-- Vertical bar segments will be populated by JavaScript -->
                 <div class="tooltip" id="tooltip-{{ loop.index }}">
-                    <div class="log-entry">
-                        <span class="timestamp">{{ log.hour_start }}</span>
-                        <span>Total: {{ log.total_logs }}</span>
-                        <span>Success: {{ log.success_count }}</span>
-                        <span>Failures: {{ log.failure_count }}</span>
-                    </div>
+                    {% if log.hour_segments %}
+                        <div class="log-entry">
+                            <strong>Total: {{ log.hour_segments | sum(attribute='total_logs') }} runs</strong>
+                        </div>
+                        <hr class="tooltip-separator">
+                        <div class="log-entry" style="color: var(--color-success)">
+                            ✓ Successful hours
+                        </div>
+                    {% else %}
+                        <div class="log-entry">No data yet</div>
+                    {% endif %}
+
+                    
                 </div>
             </div>
 
+
             <!-- Data for JavaScript to use -->
-            <script type="project-data" data-index="{{ loop.index }}" data-script-name="{{ log.script_name|replace(' ', '_') }}" data-hour-start="{{ log.hour_start.strftime('%Y-%m-%d') }}">
-                {{ log.failure_ratio }}
+            <script type="project-data" data-index="{{ loop.index }}" data-script-name="{{ log.script_name|replace(' ', '_') }}">
+                {{ log.hour_segments | tojson }}
             </script>
         </div>
     {% endfor %}
 </main>
 
 <script>
-        // Generate status bar segments based on failure ratio
-        function generateStatusBarSegments(failureRatio) {
-            const segments = [];
-
-            if (failureRatio === 0) {
-                // All success - single green segment
-                segments.push({ color: 'status-success', width: '100%' });
-            } else if (failureRatio >= 1) {
-                // All failures - single red segment
-                segments.push({ color: 'status-danger', width: '100%' });
-            } else {
-                // Mixed - split into success and failure segments
-                const successWidth = ((1 - failureRatio) * 100).toFixed(2);
-                const failureWidth = (failureRatio * 100).toFixed(2);
-
-                segments.push({ color: 'status-success', width: successWidth });
-                segments.push({ color: 'status-danger', width: failureWidth });
-            }
-
-            return segments;
-        }
-
-        // Populate status bars for all projects
-        function populateStatusBars() {
+        // Populate vertical bar grids for all projects
+        function populateVerticalBars() {
             const projectData = document.querySelectorAll('[type="project-data"]');
 
             projectData.forEach((dataEl, index) => {
-                const failureRatio = parseFloat(dataEl.textContent);
                 const container = document.getElementById('status-' + (index + 1));
-                const segments = generateStatusBarSegments(failureRatio);
-
-                container.innerHTML = '';
-
-                segments.forEach(segment => {
-                    const div = document.createElement('div');
-                    div.className = 'status-segment ' + segment.color;
-                    div.style.width = segment.width;
-                    container.appendChild(div);
-                });
-            });
-        }
-
-        // Populate tooltip with error messages for each project
-        function populateTooltips() {
-            const projectData = document.querySelectorAll('[type="project-data"]');
-
-            projectData.forEach((dataEl, index) => {
-                const failureRatio = parseFloat(dataEl.textContent);
                 const scriptName = dataEl.dataset.scriptName;
-                const hourStart = dataEl.dataset.hourStart;
 
-                fetch('/dashboard/hover?project=' + encodeURIComponent(scriptName) + '&hour=' + hourStart)
-                    .then(response => response.json())
-                    .then(data => {
-                        const tooltip = document.getElementById('tooltip-' + (index + 1));
+                try {
+                    const segments = JSON.parse(dataEl.textContent);
 
-                        if (data.length === 0) {
-                            tooltip.innerHTML = '<div class="log-entry">No error messages</div>';
-                            return;
-                        }
+                    // Clear previous segments but keep help icon and tooltip
+                    const tooltip = container.querySelector('.tooltip');
+                    container.innerHTML = '';
 
-                        let html = '';
-                        data.forEach(entry => {
-                            const timeStr = entry.run_at.toLocaleString();
-                            const errorMsg = entry.error_message || 'No error details';
+                    if (tooltip) {
+                        container.appendChild(tooltip);
 
-                            html += `
-                                <div class="log-entry">
-                                    <span class="timestamp">${timeStr}</span>
-                                    ${entry.succeeded ? '<span style="color: var(--color-success)">✓ Success</span>' : ''}
-                                    ${!entry.succeeded ? `<span class="error-message">${errorMsg}</span>` : ''}
-                                </div>
-                            `;
+                        // Create vertical bar grid with time axis labels at bottom
+                        segments.forEach((segment, idx) => {
+                            const bar = document.createElement('div');
+                            bar.className = `vertical-bar-segment ${segment.is_good ? 'status-success' : 'status-danger'}`;
+                            
+
+                            // Calculate height based on number of hours (max 48)
+                            const segmentHeightPercent = (idx + 1) / segments.length * 100;
+                            bar.style.height = 3;
+                            bar.dataset.hourStart = segment.tooltip_data.hour_start;
+
+                            container.appendChild(bar);
                         });
-
-                        tooltip.innerHTML = html;
-                    })
-                    .catch(error => {
-                        console.error('Error fetching hover details:', error);
-                    });
+                    }
+                } catch (e) {
+                    console.error('Error parsing project data:', e);
+                }
             });
         }
 
         // Initialize on page load
         document.addEventListener('DOMContentLoaded', function() {
-            populateStatusBars();
-            populateTooltips();
+            populateVerticalBars();
         });
     </script>
 {% endblock %}

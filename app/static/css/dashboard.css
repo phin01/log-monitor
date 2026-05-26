@@ -92,27 +92,126 @@ main {
     position: relative;
     cursor: pointer;
     transition: box-shadow 0.2s ease;
+    display: flex;
 }
 
 .status-bar-container:hover {
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
-.status-segment {
-    height: 100%;
-    transition: width 0.3s ease;
+/* Vertical Bar Grid Styles (GitHub Uptime style) */
+.status-bar-container.vertical-grid {
+    /* Height will be set by JavaScript based on number of hours */
+    display: flex;
+    align-items: center;
 }
 
-.status-success {
+.status-bar-container.vertical-grid:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+/* Vertical bar segments - each represents 1 hour */
+.vertical-bar-segment {
+    height: 100%;
+    width: 100%;
+    min-height: 3px; /* Prevent collapse when empty */
+    border-left: 1px solid rgba(255, 255, 255, 0.3);
+    border-right: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.vertical-bar-segment:last-child {
+    border-right: none;
+}
+
+.vertical-bar-segment.status-success {
     background-color: var(--color-success);
 }
 
-.status-warning {
+.vertical-bar-segment.status-warning {
     background-color: var(--color-warning);
 }
 
-.status-danger {
+.vertical-bar-segment.status-danger {
     background-color: var(--color-danger);
+}
+
+/* Time axis labels at bottom of vertical grid */
+.time-axis-labels {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.65rem;
+    color: #666;
+    pointer-events: none;
+    z-index: 10;
+}
+
+/* Help icon (?) */
+.help-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    margin-right: 8px;
+    border-radius: 50%;
+    background-color: #f0f0f0;
+    color: #666;
+    font-size: 12px;
+    font-weight: bold;
+    cursor: help;
+    user-select: none;
+}
+
+.status-bar-container:hover .help-icon {
+    background-color: #e0e0e0;
+    color: #333;
+}
+
+/* Status badge (Normal/Issues) */
+.status-badge {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.status-badge.normal {
+    background-color: var(--color-success);
+    color: white;
+}
+
+.status-badge.issues {
+    background-color: var(--color-danger);
+    color: white;
+}
+
+/* Tooltip for vertical grid - shows all hours data */
+.tooltip-separator {
+    height: 1px;
+    border: none;
+    border-top: 1px solid #555;
+    margin: 4px 0;
+}
+
+/* Project row layout for vertical grid */
+.project-row {
+    display: flex;
+    flex-direction: column;
+}
+
+.project-name {
+    display: flex;
+    align-items: center;
+    margin-bottom: 8px;
 }
 
 /* Tooltip Styles */
