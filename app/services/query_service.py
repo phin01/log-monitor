@@ -75,6 +75,8 @@ def get_dashboard_data(start_time=None, end_time=None):
                 has_failures = failure_count > 0
                 # GitHub-style: green=good, red=bad, we'll use simple binary for now
                 is_good = failure_count == 0
+                is_warning = 0 < failure_count < total_logs
+                is_failed = failure_count == total_logs
 
                 hour_segments.append({
                     'hour_start': current_hour,
@@ -82,6 +84,8 @@ def get_dashboard_data(start_time=None, end_time=None):
                     'success_count': success_count,
                     'failure_count': failure_count,
                     'is_good': is_good,
+                    'is_warning': is_warning,
+                    'is_failed': is_failed,
                     'tooltip_data': {
                         'hour_start': current_hour.strftime('%Y-%m-%d %H:%M'),
                         'total_runs': total_logs,
