@@ -86,6 +86,7 @@ def get_dashboard_data(start_time=None, end_time=None):
                     'is_good': is_good,
                     'is_warning': is_warning,
                     'is_failed': is_failed,
+                    'is_na': False,
                     'tooltip_data': {
                         'hour_start': current_hour.strftime('%Y-%m-%d %H:%M'),
                         'total_runs': total_logs,
@@ -101,13 +102,16 @@ def get_dashboard_data(start_time=None, end_time=None):
                     'total_logs': 0,
                     'success_count': 0,
                     'failure_count': 0,
-                    'is_good': True,
+                    'is_good': False,
+                    'is_warning': False,
+                    'is_failed': False,
+                    'is_na': True,
                     'tooltip_data': {
                         'hour_start': current_hour.strftime('%Y-%m-%d %H:%M'),
                         'total_runs': 0,
                         'succeeded': 0,
                         'failed': 0,
-                        'uptime_pct': 100
+                        'uptime_pct': 0
                     }
                 })
 

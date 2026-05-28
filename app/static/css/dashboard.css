@@ -5,6 +5,7 @@
     --color-danger: #dc3545;
     --color-bg: #f5f5f5;
     --color-text: #333;
+    --color-gray: #999;
 }
 
 /* Base Styles */
@@ -133,6 +134,10 @@ main {
 
 .vertical-bar-segment.status-danger {
     background-color: var(--color-danger);
+}
+
+.vertical-bar-segment.status-gray {
+    background-color: var(--color-gray);
 }
 
 /* Time axis labels at bottom of vertical grid */

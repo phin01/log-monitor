@@ -72,6 +72,7 @@
                         segments.forEach((segment, idx) => {
                             const bar = document.createElement('div');
                             bar.className = `vertical-bar-segment ${
+                            segment.is_na ? 'status-gray' :
                             segment.is_good ? 'status-success' : 
                             segment.is_warning ? 'status-warning' : 'status-danger'
                             }`;
