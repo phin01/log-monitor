@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block title %}Log Monitor Dashboard{% endblock %}
+
+{% block header_title %}Log Monitor Dashboard{% endblock %}
+
+{% block content %}
+<div class="refresh-container">
+    <button id="manual-refresh" class="refresh-btn">Refresh Dashboard</button>
+</div>
+
+<main class="project-grid">
+    {% for log in logs %}
+        <div class="project-row">
+            <h2 class="project-name">
+                {{ log.script_name }}
+                <span class="status-badge" data-is-good="{{ log.hour_segments[-1].is_good if log.hour_segments else True }}">
+                    {% if log.hour_segments and log.hour_segments[-1] %}
+                        {% if log.hour_segments[-1].is_good %}Normal{% else %}Issues{% endif %}
+                    {% else %}Normal{% endif %}
+                </span>
+            </h2>
+
+            <div class="status-bar-container" id="status-{{ loop.index }}">
+                <!-- Vertical bar segments will be populated by JavaScript -->
+                <div class="tooltip" id="tooltip-{{ loop.index }}">
+                    {% if log.hour_segments %}
+                        <div class="log-entry">
+                            <strong>Total: {{ log.hour_segments | sum(attribute='total_logs') }} runs</strong>
+                        </div>
+                        <hr class="tooltip-separator">
+                        <div class="log-entry" style="color: var(--color-success)">
+                            ✓ Successful hours
+                        </div>
+                    {% else %}
+                        <div class="log-entry">No data yet</div>
+                    {% endif %}
+
+                    
+                </div>
+            </div>
+
+
+            <!-- Data for JavaScript to use -->
+            <script type="project-data" data-index="{{ loop.index }}" data-script-name="{{ log.script_name|replace(' ', '_') }}">
+                {{ log.hour_segments | tojson }}
+            </script>
+        </div>
+    {% endfor %}
+</main>
+
+<script>
+        // Populate vertical bar grids for all projects
+        function populateVerticalBars() {
+            const projectData = document.querySelectorAll('[type="project-data"]');
+
+            projectData.forEach((dataEl, index) => {
+                const container = document.getElementById('status-' + (index + 1));
+                const scriptName = dataEl.dataset.scriptName;
+
+                try {
+                    const segments = JSON.parse(dataEl.textContent);
+
+                    // Clear previous segments but keep help icon and tooltip
+                    const tooltip = container.querySelector('.tooltip');
+                    container.innerHTML = '';
+
+                    if (tooltip) {
+                        container.appendChild(tooltip);
+
+                        // Create vertical bar grid with time axis labels at bottom
+                        segments.forEach((segment, idx) => {
+                            const bar = document.createElement('div');
+                            bar.className = `vertical-bar-segment ${
+                            segment.is_na ? 'status-gray' :
+                            segment.is_good ? 'status-success' : 
+                            segment.is_warning ? 'status-warning' : 'status-danger'
+                            }`;
+                            
+
+                            // Calculate height based on number of hours (max 48)
+                            const segmentHeightPercent = (idx + 1) / segments.length * 100;
+                            bar.style.height = 3;
+                            bar.dataset.hourStart = segment.tooltip_data.hour_start;
+
+                            container.appendChild(bar);
+                        });
+                    }
+                } catch (e) {
+                    console.error('Error parsing project data:', e);
+                }
+            });
+        }
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            populateVerticalBars();
+        });
+    </script>
+{% endblock %}
