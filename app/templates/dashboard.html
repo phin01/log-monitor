@@ -5,9 +5,9 @@
 {% block header_title %}Log Monitor Dashboard{% endblock %}
 
 {% block content %}
-<div class="refresh-container">
+<!-- <div class="refresh-container">
     <button id="manual-refresh" class="refresh-btn">Refresh Dashboard</button>
-</div>
+</div> -->
 
 <main class="project-grid">
     {% for log in logs %}
@@ -16,7 +16,7 @@
                 {{ log.script_name }}
                 <span class="status-badge" data-is-good="{{ log.hour_segments[-1].is_good if log.hour_segments else True }}">
                     {% if log.hour_segments and log.hour_segments[-1] %}
-                        {% if log.hour_segments[-1].is_good %}Normal{% else %}Issues{% endif %}
+                        {% if log.hour_segments[-1].is_good %}OK{% elif log.hour_segments[-1].is_na %}Pending{% else %}ERROR{% endif %}
                     {% else %}Normal{% endif %}
                 </span>
             </h2>
