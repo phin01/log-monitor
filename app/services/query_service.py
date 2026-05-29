@@ -29,24 +29,27 @@ def get_dashboard_data(start_time=None, end_time=None):
     result = []
     for script_name in project_names:
         # Find all hours where this project has logs (existing logs) + empty hours to fill gaps
-        hour_boundaries = db.session.query(
-            func.date_trunc('hour', LogEntry.run_at).label('hour_start')
-        ).filter(
-            LogEntry.script_name == script_name,
-            LogEntry.run_at >= start_time
-        ).filter(
-            LogEntry.run_at < end_time
-        ).group_by(func.date_trunc('hour', LogEntry.run_at)).all()
+        # hour_boundaries = db.session.query(
+        #     func.date_trunc('hour', LogEntry.run_at).label('hour_start')
+        # ).filter(
+        #     LogEntry.script_name == script_name,
+        #     LogEntry.run_at >= start_time
+        # ).filter(
+        #     LogEntry.run_at < end_time
+        # ).group_by(func.date_trunc('hour', LogEntry.run_at)).all()
 
-        existing_hours = [row[0] for row in hour_boundaries]
+        # existing_hours = [row[0] for row in hour_boundaries]
 
         # Generate all hour boundaries including empty hours
-        if existing_hours:
-            min_hour = min(existing_hours)
-            max_hour = max(existing_hours)
-        else:
-            min_hour = start_time
-            max_hour = end_time
+        # if existing_hours:
+        #     min_hour = min(existing_hours)
+        #     max_hour = max(existing_hours)
+        # else:
+        #     min_hour = start_time
+        #     max_hour = end_time
+
+        min_hour = start_time
+        max_hour = end_time
 
         current_hour = min_hour.replace(minute=0, second=0, microsecond=0)
         hour_segments = []
