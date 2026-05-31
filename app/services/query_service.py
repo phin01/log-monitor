@@ -1,4 +1,4 @@
-from datetime import timedelta, datetime
+from datetime import timedelta, datetime, timezone
 from app import db
 from app.models import LogEntry
 from sqlalchemy import func
@@ -13,9 +13,9 @@ def get_dashboard_data(start_time=None, end_time=None):
 
     Segments are ordered from oldest (left) to newest (right)."""
     if start_time is None:
-        start_time = datetime.now() - timedelta(hours=48)
+        start_time = datetime.now(timezone.utc) - timedelta(hours=48)
     if end_time is None:
-        end_time = datetime.now()
+        end_time = datetime.now(timezone.utc)
 
     # Get all projects with any logs in the time range
     projects_query = db.session.query(LogEntry.script_name).filter(
