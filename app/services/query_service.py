@@ -127,6 +127,10 @@ def get_dashboard_data(start_time=None, end_time=None):
     return sorted(result, key=lambda x: x['script_name'])
 
 
+# NOTE: not currently used. The dashboard inlines per-hour run details into
+# the page payload via get_dashboard_data() (see the 'runs' key on each hour
+# segment) and renders the tooltip client-side. Kept for a potential future
+# lazy-load refactor.
 def get_hover_details(project_name, hour_start):
     """Fetch individual log entries for a specific project and hour."""
     logs = db.session.query(LogEntry).filter(

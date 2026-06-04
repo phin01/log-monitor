@@ -23,7 +23,7 @@ The application is a Flask app built around a factory pattern. Core concerns are
 - `app/__init__.py`: App factory (`create_app()`), `db` singleton, registers routes inside `app.app_context()` and runs `db.create_all()`.
 - `app/models.py`: Defines the ORM model (`LogEntry`, mapped to `logging.script_runs`).
 - `app/services/query_service.py`: Contains business logic — 48h-by-hour aggregation, isolated from routing and presentation.
-- `app/routes.py`: Manages routes (`/dashboard`, `/dashboard/hover`) using `current_app` directly (no Blueprint).
+- `app/routes.py`: Manages routes (`/dashboard`, `/dashboard/hover`) using `current_app` directly (no Blueprint). Note: `/dashboard/hover` is currently unused — the dashboard inlines per-hour run details into the page and JS renders tooltips client-side. Kept for a potential future lazy-load refactor.
 - `config.py`: Loads `.env` and exposes `Config.SQLALCHEMY_DATABASE_URI`.
 
 ## Key Components

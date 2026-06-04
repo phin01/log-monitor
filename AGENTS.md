@@ -16,8 +16,8 @@ Repo-specific gotchas. See `CLAUDE.md` for project purpose; this file is the com
 ## Layout that matters
 
 - `app/__init__.py` — app factory + `db` singleton; routes are imported inside `app_context()`.
-- `app/routes.py` — uses `current_app` directly (no Blueprint).
-- `app/services/query_service.py` — 48h-by-hour aggregation; queries Postgres per-hour in a loop (N+1-ish, intentional for now).
+- `app/routes.py` — uses `current_app` directly (no Blueprint). Active: `/dashboard`. Dead: `/dashboard/hover` (kept for future lazy-load; see comment in `routes.py`).
+- `app/services/query_service.py` — 48h-by-hour aggregation; queries Postgres per-hour in a loop (N+1-ish, intentional for now). `get_hover_details()` is currently unused (preload path) — see comment.
 - `app/models.py` — `LogEntry` mapped to `logging.script_runs`.
 
 ## Tests / lint / typecheck
