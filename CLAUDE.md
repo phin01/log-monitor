@@ -14,21 +14,24 @@ Internal tool for monitoring logging output from other projects, accessible only
 ---
 
 ## Development Workflow
-- Setup dependencies: `pip install -r requirements.txt`
-- Run main app: `python run.py`
-- Testing: Check for explicit test commands within the codebase, or use dedicated testing tools like SQLAlchemy's session testing utilities.
+- Setup dependencies: `pip install -r requirements.txt` (after activating `.venv`)
+- Run main app: `python run.py` (Flask debug, auto-reload)
+- Testing: none wired up — there is no test directory, no pytest config, no CI. Do not invent commands.
 
 ## Architecture Overview
-The application is a layered service built in Python/SQLAlchemy. Core concerns are separated into modules within the `app/` package:
-- `app/models.py`: Defines data structures and ORM models (using SQLAlchemy).
-- `app/services/query_service.py`: Contains complex business logic, isolated from routing and presentation layers.
-- `app/routes.py`: Manages API endpoints and application request flow control.
+The application is a Flask app built around a factory pattern. Core concerns are separated into modules within the `app/` package:
+- `app/__init__.py`: App factory (`create_app()`), `db` singleton, registers routes inside `app.app_context()` and runs `db.create_all()`.
+- `app/models.py`: Defines the ORM model (`LogEntry`, mapped to `logging.script_runs`).
+- `app/services/query_service.py`: Contains business logic — 48h-by-hour aggregation, isolated from routing and presentation.
+- `app/routes.py`: Manages routes (`/dashboard`, `/dashboard/hover`) using `current_app` directly (no Blueprint).
+- `config.py`: Loads `.env` and exposes `Config.SQLALCHEMY_DATABASE_URI`.
 
 ## Key Components
-- Database: Uses SQLAlchemy with SQLite. Connection settings are defined in `config.py`.
-- Entry Point: The primary execution path is through `run.py`, which initializes the system, configures the database session, and executes service calls.
+- Database: **PostgreSQL** (not SQLite), connection via `DATABASE_URL`. DB `sptraffic`, schema `logging`, table `script_runs`. See `.claude/plans/DATABASE_SCHEMA.md`. Note: `db.create_all()` will not create the `logging` schema itself — it must exist in Postgres before first run.
+- Entry Point: `run.py` calls `from app import create_app`, which resolves to the `app/` **package** (`app/__init__.py`).
 
 ## Tech Constraints
 
 - Always work on the local .venv python virtual environment
 - Do not include any additional dependencies
+- Follow PEP 8
