@@ -57,29 +57,27 @@ def get_dashboard_data(start_time=None, end_time=None):
         while current_hour <= max_hour:
             hour_end = current_hour + timedelta(hours=1)
 
-            # Check if this hour has any logs
-            total_logs = db.session.query(LogEntry).filter(
+            rows = db.session.query(LogEntry).filter(
                 LogEntry.script_name == script_name,
                 LogEntry.run_at >= current_hour,
                 LogEntry.run_at < hour_end
-            ).count()
+            ).all()
 
-            if total_logs > 0:
-                success_count = db.session.query(LogEntry).filter(
-                    LogEntry.script_name == script_name,
-                    LogEntry.run_at >= current_hour,
-                    LogEntry.run_at < hour_end,
-                    LogEntry.succeeded == True
-                ).count()
-
+            if rows:
+                total_logs = len(rows)
+                success_count = sum(1 for r in rows if r.succeeded)
                 failure_count = total_logs - success_count
 
-                # Determine segment color: green if no failures, red if many failures, yellow if some
                 has_failures = failure_count > 0
-                # GitHub-style: green=good, red=bad, we'll use simple binary for now
                 is_good = failure_count == 0
                 is_warning = 0 < failure_count < total_logs
                 is_failed = failure_count == total_logs
+
+                runs = [{
+                    'run_at': r.run_at.strftime('%Y-%m-%d %H:%M:%S') if r.run_at else None,
+                    'succeeded': r.succeeded,
+                    'error_message': r.error_message
+                } for r in rows]
 
                 hour_segments.append({
                     'hour_start': current_hour,
@@ -90,6 +88,7 @@ def get_dashboard_data(start_time=None, end_time=None):
                     'is_warning': is_warning,
                     'is_failed': is_failed,
                     'is_na': False,
+                    'runs': runs,
                     'tooltip_data': {
                         'hour_start': current_hour.strftime('%Y-%m-%d %H:%M'),
                         'total_runs': total_logs,
@@ -99,7 +98,6 @@ def get_dashboard_data(start_time=None, end_time=None):
                     }
                 })
             else:
-                # No logs in this hour - consider it a green "healthy" gap
                 hour_segments.append({
                     'hour_start': current_hour,
                     'total_logs': 0,
@@ -109,6 +107,7 @@ def get_dashboard_data(start_time=None, end_time=None):
                     'is_warning': False,
                     'is_failed': False,
                     'is_na': True,
+                    'runs': [],
                     'tooltip_data': {
                         'hour_start': current_hour.strftime('%Y-%m-%d %H:%M'),
                         'total_runs': 0,
