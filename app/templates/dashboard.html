@@ -22,22 +22,7 @@
             </h2>
 
             <div class="status-bar-container" id="status-{{ loop.index }}">
-                <!-- Vertical bar segments will be populated by JavaScript -->
-                <div class="tooltip" id="tooltip-{{ loop.index }}">
-                    {% if log.hour_segments %}
-                        <div class="log-entry">
-                            <strong>Total: {{ log.hour_segments | sum(attribute='total_logs') }} runs</strong>
-                        </div>
-                        <hr class="tooltip-separator">
-                        <div class="log-entry" style="color: var(--color-success)">
-                            ✓ Successful hours
-                        </div>
-                    {% else %}
-                        <div class="log-entry">No data yet</div>
-                    {% endif %}
-
-                    
-                </div>
+                <div class="tooltip" id="tooltip-{{ loop.index }}"></div>
             </div>
 
 
@@ -50,51 +35,77 @@
 </main>
 
 <script>
-        // Populate vertical bar grids for all projects
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function buildTooltipHtml(segment) {
+            const header = `<div class="tooltip-header">${escapeHtml(segment.tooltip_data.hour_start)} &mdash; ${segment.tooltip_data.total_runs} run(s)</div>`;
+            if (segment.is_na || !segment.runs || segment.runs.length === 0) {
+                return header + '<div class="log-entry tooltip-empty">No runs in this hour</div>';
+            }
+            const runsHtml = segment.runs.map(r => {
+                const time = r.run_at ? r.run_at.split(' ')[1] : '?';
+                const status = r.succeeded ? '\u2713' : '\u2717';
+                const cls = r.succeeded ? 'run-success' : 'run-fail';
+                const err = !r.succeeded && r.error_message
+                    ? `<div class="error-message">${escapeHtml(r.error_message)}</div>`
+                    : '';
+                return `<div class="log-entry ${cls}"><span class="run-time">${escapeHtml(time)}</span> <span class="run-status">${status}</span>${err}</div>`;
+            }).join('');
+            return header + runsHtml;
+        }
+
         function populateVerticalBars() {
             const projectData = document.querySelectorAll('[type="project-data"]');
 
             projectData.forEach((dataEl, index) => {
                 const container = document.getElementById('status-' + (index + 1));
-                const scriptName = dataEl.dataset.scriptName;
 
+                let segments;
                 try {
-                    const segments = JSON.parse(dataEl.textContent);
-
-                    // Clear previous segments but keep help icon and tooltip
-                    const tooltip = container.querySelector('.tooltip');
-                    container.innerHTML = '';
-
-                    if (tooltip) {
-                        container.appendChild(tooltip);
-
-                        // Create vertical bar grid with time axis labels at bottom
-                        segments.forEach((segment, idx) => {
-                            const bar = document.createElement('div');
-                            bar.className = `vertical-bar-segment ${
-                            segment.is_na ? 'status-gray' :
-                            segment.is_good ? 'status-success' : 
-                            segment.is_warning ? 'status-warning' : 'status-danger'
-                            }`;
-                            
-
-                            // Calculate height based on number of hours (max 48)
-                            const segmentHeightPercent = (idx + 1) / segments.length * 100;
-                            bar.style.height = 3;
-                            bar.dataset.hourStart = segment.tooltip_data.hour_start;
-
-                            container.appendChild(bar);
-                        });
-                    }
+                    segments = JSON.parse(dataEl.textContent);
                 } catch (e) {
                     console.error('Error parsing project data:', e);
+                    return;
                 }
+
+                const tooltip = container.querySelector('.tooltip');
+                container.innerHTML = '';
+                container.appendChild(tooltip);
+
+                segments.forEach((segment, idx) => {
+                    const bar = document.createElement('div');
+                    bar.className = `vertical-bar-segment ${
+                        segment.is_na ? 'status-gray' :
+                        segment.is_good ? 'status-success' :
+                        segment.is_warning ? 'status-warning' : 'status-danger'
+                    }`;
+                    bar.dataset.hourStart = segment.tooltip_data.hour_start;
+                    bar.dataset.hourIndex = idx;
+
+                    bar.addEventListener('mouseenter', () => {
+                        const centerX = bar.offsetLeft + bar.offsetWidth / 2;
+                        tooltip.style.left = centerX + 'px';
+                        tooltip.innerHTML = buildTooltipHtml(segment);
+                        tooltip.classList.add('visible');
+                    });
+
+                    bar.addEventListener('mouseleave', () => {
+                        tooltip.classList.remove('visible');
+                    });
+
+                    container.appendChild(bar);
+                });
             });
         }
 
-        // Initialize on page load
-        document.addEventListener('DOMContentLoaded', function() {
-            populateVerticalBars();
-        });
+        document.addEventListener('DOMContentLoaded', populateVerticalBars);
     </script>
 {% endblock %}

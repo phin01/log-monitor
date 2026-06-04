@@ -1,4 +1,4 @@
-from datetime import timedelta, datetime
+from datetime import timedelta, datetime, timezone
 from app import db
 from app.models import LogEntry
 from sqlalchemy import func
@@ -13,9 +13,9 @@ def get_dashboard_data(start_time=None, end_time=None):
 
     Segments are ordered from oldest (left) to newest (right)."""
     if start_time is None:
-        start_time = datetime.now() - timedelta(hours=48)
+        start_time = datetime.now(timezone.utc) - timedelta(hours=48)
     if end_time is None:
-        end_time = datetime.now()
+        end_time = datetime.now(timezone.utc)
 
     # Get all projects with any logs in the time range
     projects_query = db.session.query(LogEntry.script_name).filter(
@@ -57,29 +57,27 @@ def get_dashboard_data(start_time=None, end_time=None):
         while current_hour <= max_hour:
             hour_end = current_hour + timedelta(hours=1)
 
-            # Check if this hour has any logs
-            total_logs = db.session.query(LogEntry).filter(
+            rows = db.session.query(LogEntry).filter(
                 LogEntry.script_name == script_name,
                 LogEntry.run_at >= current_hour,
                 LogEntry.run_at < hour_end
-            ).count()
+            ).all()
 
-            if total_logs > 0:
-                success_count = db.session.query(LogEntry).filter(
-                    LogEntry.script_name == script_name,
-                    LogEntry.run_at >= current_hour,
-                    LogEntry.run_at < hour_end,
-                    LogEntry.succeeded == True
-                ).count()
-
+            if rows:
+                total_logs = len(rows)
+                success_count = sum(1 for r in rows if r.succeeded)
                 failure_count = total_logs - success_count
 
-                # Determine segment color: green if no failures, red if many failures, yellow if some
                 has_failures = failure_count > 0
-                # GitHub-style: green=good, red=bad, we'll use simple binary for now
                 is_good = failure_count == 0
                 is_warning = 0 < failure_count < total_logs
                 is_failed = failure_count == total_logs
+
+                runs = [{
+                    'run_at': r.run_at.strftime('%Y-%m-%d %H:%M:%S') if r.run_at else None,
+                    'succeeded': r.succeeded,
+                    'error_message': r.error_message
+                } for r in rows]
 
                 hour_segments.append({
                     'hour_start': current_hour,
@@ -90,6 +88,7 @@ def get_dashboard_data(start_time=None, end_time=None):
                     'is_warning': is_warning,
                     'is_failed': is_failed,
                     'is_na': False,
+                    'runs': runs,
                     'tooltip_data': {
                         'hour_start': current_hour.strftime('%Y-%m-%d %H:%M'),
                         'total_runs': total_logs,
@@ -99,7 +98,6 @@ def get_dashboard_data(start_time=None, end_time=None):
                     }
                 })
             else:
-                # No logs in this hour - consider it a green "healthy" gap
                 hour_segments.append({
                     'hour_start': current_hour,
                     'total_logs': 0,
@@ -109,6 +107,7 @@ def get_dashboard_data(start_time=None, end_time=None):
                     'is_warning': False,
                     'is_failed': False,
                     'is_na': True,
+                    'runs': [],
                     'tooltip_data': {
                         'hour_start': current_hour.strftime('%Y-%m-%d %H:%M'),
                         'total_runs': 0,
@@ -128,6 +127,10 @@ def get_dashboard_data(start_time=None, end_time=None):
     return sorted(result, key=lambda x: x['script_name'])
 
 
+# NOTE: not currently used. The dashboard inlines per-hour run details into
+# the page payload via get_dashboard_data() (see the 'runs' key on each hour
+# segment) and renders the tooltip client-side. Kept for a potential future
+# lazy-load refactor.
 def get_hover_details(project_name, hour_start):
     """Fetch individual log entries for a specific project and hour."""
     logs = db.session.query(LogEntry).filter(

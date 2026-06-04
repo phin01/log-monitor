@@ -9,6 +9,9 @@ def dashboard():
     return render_template("dashboard.html", logs=runs)
 
 
+# NOTE: not currently used. The dashboard inlines per-hour run details into
+# the page payload (see get_dashboard_data's 'runs' key) and JS renders the
+# tooltip client-side. Kept for a potential future lazy-load refactor.
 @app.route("/dashboard/hover")
 def hover():
     project_name = request.args.get('project')
