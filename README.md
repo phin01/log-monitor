@@ -2,6 +2,8 @@
 
 Flask web dashboard that visualizes the last 48 hours of script run history from a shared PostgreSQL table, grouped by script and hour. Each script gets a row with a color-coded status grid: green for all-success hours, yellow for mixed, red for all-failed, gray for no runs. Hovering a bar shows a tooltip with the individual runs in that hour, including timestamps, success state, and any error message. LAN-only, no auth.
 
+Inspired by https://www.githubstatus.com/
+
 ## Stack
 
 Python, Flask, Flask-SQLAlchemy. PostgreSQL (db `sptraffic`, schema `logging`, table `script_runs`). Jinja templates, vanilla JS, plain CSS.
