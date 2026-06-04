@@ -88,8 +88,6 @@ main {
 /* Status Bar Styles */
 .status-bar-container {
     height: 40px;
-    border-radius: 8px;
-    overflow: hidden;
     position: relative;
     cursor: pointer;
     transition: box-shadow 0.2s ease;
@@ -113,15 +111,19 @@ main {
 
 /* Vertical bar segments - each represents 1 hour */
 .vertical-bar-segment {
-    height: 100%;
-    width: 100%;
+    flex: 1 1 0;
     min-height: 3px; /* Prevent collapse when empty */
     border-left: 1px solid rgba(255, 255, 255, 0.3);
     border-right: 1px solid rgba(255, 255, 255, 0.3);
 }
 
+.vertical-bar-segment:first-child {
+    border-radius: 8px 0 0 8px;
+}
+
 .vertical-bar-segment:last-child {
     border-right: none;
+    border-radius: 0 8px 8px 0;
 }
 
 .vertical-bar-segment.status-success {
